@@ -41,7 +41,9 @@ contract MultiSigWallet {
     error MultiSigWallet__TxidNotExist(uint256);
     error MultiSigWallet__NotOwners(address);
     error MultiSigWallet__NoConfirmationFoundByOwner(address);
-    
+    error MultiSigWallet__TxidAlreadyExecuted();
+    error MultiSigWallet__NotEnoughConfirmation();
+
     /*//////////////////////////////////////////////////////////////
                                 MODIFIERS
     //////////////////////////////////////////////////////////////*/
@@ -119,7 +121,18 @@ contract MultiSigWallet {
         }
         revert MultiSigWallet__NoConfirmationFoundByOwner(msg.sender);
     }
-    function executeTransaction(uint txId) external {}
+    function executeTransaction(uint txId) external onlyOwner{
+        if(trackTransaction[txId].exists != false){
+            revert MultiSigWallet__TxidAlreadyExecuted();
+        }
+        uint256 totalOwners = multiOwners.length;
+        uint256 requiredConfirmation = (uint256(1) << totalOwners);
+        if(confirmations[txId] != requiredConfirmation){
+            revert MultiSigWallet__NotEnoughConfirmation();
+        }
+        trackTransaction[txId].executed = true;
+        trackTransaction[txId].exists = false;
+    }
 
     /*//////////////////////////////////////////////////////////////
                              PUBLIC FUNCTION
